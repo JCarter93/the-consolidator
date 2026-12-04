@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Consolidator</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div class="headrow">
+      <h1>The Consolidator <span class="ver">1.0</span></h1>
+      <div class="projrow">
+        <div id="projectLine" class="muted">Reading project&hellip;</div>
+        <button id="btnRefresh" class="small ghost" title="Re-read the active project">↻</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="scroll">
+
+    <section>
+      <h2>Output</h2>
+      <div class="row">
+        <input type="text" id="outputDir" placeholder="Destination folder, or paste a path&hellip;">
+        <button id="pickOutput" class="small">Choose&hellip;</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Media Process</h2>
+      <div class="radios">
+        <label><input type="radio" name="process" value="copy" checked> Only Copy</label>
+        <label><input type="radio" name="process" value="trim"> Trim &mdash; lossless, keeps the original codec</label>
+        <label><input type="radio" name="process" value="transcode"> Transcode</label>
+        <label><input type="radio" name="process" value="none"> No Process</label>
+      </div>
+      <div id="transcodeWrap" class="subfield" hidden>
+        <label class="sublabel" for="presetFilter">Media Encoder preset</label>
+        <input type="text" id="presetFilter" placeholder="Filter presets&hellip; e.g. ProRes 422 HQ">
+        <select id="presetSelect" size="6"></select>
+        <div id="presetNote" class="note"></div>
+      </div>
+
+      <div id="handlesWrap" class="subfield" hidden>
+        <label class="chk"><input type="checkbox" id="useHandles"> Only keep the range used, plus handles</label>
+        <div class="row tight">
+          <input type="number" id="handleSeconds" value="2" min="0" max="60" step="0.5" style="width:70px">
+          <span class="muted">seconds of handle either side</span>
+        </div>
+        <div id="handlesNote" class="note"></div>
+      </div>
+
+      <label class="chk"><input type="checkbox" id="copyAeDeps"> Copy AE Comp Dependencies</label>
+      <div class="note">Reads each Dynamic Link <em>.aep</em> and collects the footage used
+      inside it, into <em>Media/After&nbsp;Effects/&lt;project&gt;/</em>. The .aep still needs
+      relinking once in After Effects &mdash; its internal paths are not rewritten.</div>
+      <details class="adv" open>
+        <summary>Advanced Copy Settings</summary>
+        <div class="advbody">
+          <div class="sublabel">Proxies Copy Mode</div>
+          <select id="proxyMode">
+            <option value="none" selected>Do not copy proxies</option>
+            <option value="both">Copy main media, and the proxy where one is attached</option>
+            <option value="proxyPreferred">Copy proxy only, fall back to main where there is none</option>
+            <option value="proxyOnly">Copy proxy only, never main</option>
+          </select>
+          <div id="proxyModeNote" class="note"></div>
+
+          <div class="sublabel">Proxies Output Folder</div>
+          <select id="proxyFolder">
+            <option value="separate" selected>Separate &mdash; a Proxies folder beside Media</option>
+            <option value="alongside">Next to the main media</option>
+          </select>
+        </div>
+      </details>
+    </section>
+
+    <section>
+      <h2>Filter</h2>
+      <label class="chk"><input type="checkbox" id="removeUnused" checked> Remove Unused Items</label>
+      <div id="deleteUnusedWrap" class="subfield">
+        <label class="chk"><input type="checkbox" id="deleteUnused" checked> Also delete them from the consolidated project</label>
+        <div class="note">Off: unused items stay in the copy still pointing at their
+        original paths, so the archive has external references and they go offline
+        elsewhere. Only ever applied to the copy &mdash; never your original project.</div>
+      </div>
+      <label class="chk"><input type="checkbox" id="keepChosen" checked> Keep Only Chosen Sequences and Deps</label>
+      <div id="seqPickerWrap">
+        <div class="sublabel">Selected Sequences</div>
+        <div id="seqPicker" class="picker muted">Loading&hellip;</div>
+        <div class="row tight">
+          <button class="small" id="seqAll">All</button>
+          <button class="small" id="seqNone">None</button>
+          <button class="small" id="seqFromPanel"
+                  title="Tick the sequences you have selected in Premiere's project panel. Bins are opened up, so selecting a bin picks every sequence inside it.">From project panel</button>
+        </div>
+        <div id="seqPickerNote" class="pickernote muted" hidden></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="onlyOutside"> Only Process Media Outside Project Parent Folder</label>
+    </section>
+
+    <section>
+      <h2>Transform</h2>
+      <div class="sublabel">Data Structure Mode</div>
+      <select id="structureMode">
+        <option value="flat">Flat &mdash; one media folder</option>
+        <option value="bins" selected>Premiere bins &mdash; mirror the project panel</option>
+        <option value="original">Original &mdash; mirror the source disk structure</option>
+      </select>
+      <div class="sublabel">Filenames</div>
+      <div class="radios">
+        <label><input type="radio" name="nameMode" value="keep" checked> Keep original filename</label>
+        <label><input type="radio" name="nameMode" value="prefix"> Add prefix</label>
+        <label><input type="radio" name="nameMode" value="replace"> Replace filename with prefix + number</label>
+      </div>
+      <div id="prefixWrap" class="subfield">
+        <label class="sublabel" for="filenamePrefix">Prefix</label>
+        <input type="text" id="filenamePrefix" placeholder="e.g. ACME_LAUNCH" maxlength="80">
+        <div id="prefixPreview" class="note"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="useItemName"> Filename = Project Panel Item Name</label>
+      <div id="useItemNameNote" class="note" hidden>No effect while the filename is being
+      replaced &mdash; the original name is discarded either way.</div>
+      <label class="chk"><input type="checkbox" id="moveMultiPart"> Move Multi-Part Items to Sub-Bin</label>
+      <div class="note">Image sequences, multicam and merged clips are grouped into
+      sub-bins of <em>Multi-Part Media</em>. In <em>Premiere bins</em> structure mode the
+      folders on disk follow the same layout.</div>
+    </section>
+
+    <section id="reportSection" hidden>
+      <h2>Report</h2>
+      <div id="report"></div>
+    </section>
+
+  </div>
+
+  <footer>
+    <div id="ffmpegLine" class="muted tiny"></div>
+    <div id="status" class="status"></div>
+    <div id="progWrap" hidden>
+      <progress id="prog" value="0" max="100"></progress>
+      <div class="progrow">
+        <span id="progLabel" class="muted"></span>
+        <button id="btnCancel" class="small ghost">Cancel</button>
+      </div>
+    </div>
+    <div class="row">
+      <button id="btnAnalyse">Add Analysis to Queue</button>
+      <button id="btnProcess" class="primary">Add Process to Queue</button>
+    </div>
+    <div class="row">
+      <button id="btnProbe" class="small ghost">Run API probe</button>
+      <button id="btnReload" class="small ghost">Reload host script</button>
+    </div>
+  </footer>
+</div>
+
+<script src="js/lib/CSInterface.js"></script>
+<script src="js/premiereApi.js"></script>
+<script src="js/fsutil.js"></script>
+<script src="js/ffmpeg.js"></script>
+<script src="js/aeDeps.js"></script>
+<script src="js/transcode.js"></script>
+<script src="js/trimEngine.js"></script>
+<script src="js/planner.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

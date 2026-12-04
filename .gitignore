@@ -1,0 +1,39 @@
+# Build outputs and vendor binaries - never commit these.
+# See PUBLISHING.md for why each one matters.
+
+# ffmpeg is GPLv3; fetch it per machine with scripts/fetch-ffmpeg.sh
+# RED dylibs are Redistributable Software - internal distribution only
+# BlackmagicRawAPI.framework is Blackmagic's API Libraries
+# r3dtrim / brawtrim are build outputs - rebuild with scripts/build-native.sh
+bin/
+
+# Never commit any part of a vendor SDK
+**/R3DSDK*/
+**/*.epr
+**/libR3DSDK*
+**/BlackmagicRawAPI.framework/
+
+# Distribution zips built by scripts/make-dist.sh. These bundle bin/ whole -
+# RED dylibs, the Blackmagic framework, GPLv3 ffmpeg - so committing one would
+# put every encumbered binary above straight into git history.
+dist/*.zip
+
+# Staging output of make-public-repo.sh: a nested git repo, regenerated on
+# demand and never part of this one.
+dist/public-repo/
+
+# Staging copies of vendor licence documents, gathered by hand to attach to a
+# review request. Vendor material does not belong in version control, and the
+# originals ship with each SDK.
+private/legal/attachments/
+dist/the-consolidator-raw-helpers*/
+
+.DS_Store
+__pycache__/
+*.pyc
+# Extra rules for the PUBLIC repo, on top of .gitignore.
+# Rename to .gitignore when preparing an open-source release.
+#
+# private/ holds r3dtrim.cpp, which the RED SDK licence forbids publishing
+# (s3.2(b) header information, s4 confidentiality). See PUBLISHING.md.
+private/
